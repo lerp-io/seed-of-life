@@ -4,17 +4,17 @@ import { vertexShader as vertexShaderSource, fragmentShader as fragmentShaderSou
 
 const DEFAULT_PARAMS = {
   scale: 2.0,
-  rotation: 0.0,
+  rotation: Math.PI,
   twist: Math.PI,
-  radius: 0.61803398875,
-  chromaticAberration: 0.017,
-  threshold: 0.021,
+  radius: 0.42,
+  chromaticAberration: 0.013,
+  threshold: 0.030,
   invert: true,
-  distFromCenter: 1,
-  centerWeight: 1,
-  outerWeightMod: 0.21,
-  ringCount: 6,
+  distFromCenter: 0.50,
+  centerWeight: 1.00,
+  outerWeightMod: 0.79,
   numRings: 1,
+  globalFalloff: 1.00,
   showOutlines: false,
 };
 
@@ -131,7 +131,6 @@ const FlowerOfLife = () => {
     const distFromCenterLocation = gl.getUniformLocation(program, 'u_dist_from_center');
     const centerWeightLocation = gl.getUniformLocation(program, 'u_center_weight');
     const outerWeightModLocation = gl.getUniformLocation(program, 'u_outer_weight_mod');
-    const ringCountLocation = gl.getUniformLocation(program, 'u_ring_count');
     const numRingsLocation = gl.getUniformLocation(program, 'u_num_rings');
 
     // Setup Tweakpane
@@ -140,19 +139,23 @@ const FlowerOfLife = () => {
 
       pane.addBinding(params, 'scale', { min: 0.5, max: 5.0, step: 0.1 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'rotation', { min: 0.0, max: Math.PI * 2, step: 0.01 }).on('change', () => saveParams(params));
-      pane.addBinding(params, 'twist', { min: 0.0, max: 3.0, step: 0.1 }).on('change', () => saveParams(params));
+      pane.addBinding(params, 'twist', { min: -Math.PI, max: Math.PI, step: 0.1 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'radius', { min: 0.1, max: 1.0, step: 0.01 }).on('change', () => saveParams(params));
-      pane.addBinding(params, 'distFromCenter', { min: 0.5, max: 2.0, step: 0.01 }).on('change', () => saveParams(params));
+      pane.addBinding(params, 'distFromCenter', { min: 0.0, max: 1.0, step: 0.01 }).on('change', () => saveParams(params));
 
       pane.addButton({ title: 'Reset distFromCenter' }).on('click', () => {
-        params.distFromCenter = 1.0;
+        params.distFromCenter = 0.5;
+        pane.refresh();
+        saveParams(params);
+      });
+      pane.addButton({ title: 'Reset twist' }).on('click', () => {
+        params.twist = 0.0;
         pane.refresh();
         saveParams(params);
       });
 
       pane.addBinding(params, 'centerWeight', { min: -2.0, max: 2.0, step: 0.01 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'outerWeightMod', { min: 0.0, max: 1.0, step: 0.01 }).on('change', () => saveParams(params));
-      pane.addBinding(params, 'ringCount', { min: 3, max: 24, step: 1 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'numRings', { min: 1, max: 5, step: 1 }).on('change', () => saveParams(params));
 
       pane.addBlade({ view: 'separator' });
@@ -201,7 +204,6 @@ const FlowerOfLife = () => {
       gl.uniform1f(distFromCenterLocation, params.distFromCenter);
       gl.uniform1f(centerWeightLocation, params.centerWeight);
       gl.uniform1f(outerWeightModLocation, params.outerWeightMod);
-      gl.uniform1f(ringCountLocation, params.ringCount);
       gl.uniform1f(numRingsLocation, params.numRings);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
