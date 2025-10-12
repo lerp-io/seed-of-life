@@ -12,6 +12,7 @@ export const fragmentShader = glsl`
   uniform vec2 u_resolution;
   uniform float u_time;
   uniform float u_scale;
+  uniform float u_rotation;
   uniform float u_twist;
   uniform float u_radius;
   uniform float u_chromaticAberration;
@@ -20,6 +21,7 @@ export const fragmentShader = glsl`
   uniform float u_dist_from_center;
   uniform float u_center_weight;
   uniform float u_outer_weight_mod;
+  uniform float u_show_outlines;
 
   float circleDensity(vec2 uv, vec2 position, float radius, float weight) {
     float dist = length(uv - position);
@@ -27,12 +29,18 @@ export const fragmentShader = glsl`
     return radiusInfluence * weight;
   }
 
+  float circleOutline(vec2 uv, vec2 position, float radius) {
+    float dist = length(uv - position);
+    float lineWidth = 0.005;
+    return smoothstep(lineWidth, 0.0, abs(dist - radius));
+  }
+
   float getOuterCircleWeight(int i) {
     // const float PI = 3.14159265359;
     // float phase = 0.5 * PI;
     // return sin(float(circleIndex) * phase  * .1+ u_outer_weight_mod*10.);
 
-    return (mod(float(i), 2.0) == 0.0 ? 1.0 : -1.0);
+    return (mod(float(i), 2.0) == 0.0 ? 1.0 : -1.0) * (-1.0 + u_outer_weight_mod*2.0);
   }
 
   float computeDensityField(vec2 uv, float offset) {
@@ -62,6 +70,12 @@ export const fragmentShader = glsl`
 
     uv *= u_scale;
 
+    // Apply rotation
+    float rotAngle = atan(uv.y, uv.x);
+    float rotDist = length(uv);
+    rotAngle += u_rotation;
+    uv = vec2(cos(rotAngle), sin(rotAngle)) * rotDist;
+
     // Twist UV coordinates clockwise
     float dist = length(uv);
     float angle = atan(uv.y, uv.x);
@@ -83,6 +97,25 @@ export const fragmentShader = glsl`
 
     // Invert
     vec3 color = u_invert > 0.5 ? vec3(1.0 - r, 1.0 - g, 1.0 - b) : vec3(r, g, b);
+
+    // Draw circle outlines if enabled
+    if (u_show_outlines > 0.5) {
+      const float PI = 3.14159265359;
+      float outline = 0.0;
+
+      // Center circle outline
+      outline = max(outline, circleOutline(uv, vec2(0.0, 0.0), u_radius));
+
+      // 6 outer circles outlines
+      for (int i = 0; i < 6; i++) {
+        float angle = float(i) * (2.0 * PI / 6.0);
+        vec2 pos = vec2(cos(angle), sin(angle)) * u_radius * u_dist_from_center;
+        outline = max(outline, circleOutline(uv, pos, u_radius));
+      }
+
+      // Mix red outlines with the color
+      color = mix(color, vec3(1.0, 0.0, 0.0), outline);
+    }
 
     gl_FragColor = vec4(color, 1.0);
   }

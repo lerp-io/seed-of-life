@@ -4,14 +4,16 @@ import { vertexShader as vertexShaderSource, fragmentShader as fragmentShaderSou
 
 const DEFAULT_PARAMS = {
   scale: 2.0,
-  twist: 1.0,
-  radius: 0.3,
-  chromaticAberration: 0.02,
-  threshold: 0.015,
+  rotation: 0.0,
+  twist: Math.PI,
+  radius: 0.61803398875,
+  chromaticAberration: 0.017,
+  threshold: 0.021,
   invert: true,
-  distFromCenter: 1.0,
-  centerWeight: 1.0,
-  outerWeightMod: 0.5,
+  distFromCenter: 1,
+  centerWeight: 1,
+  outerWeightMod: 0.21,
+  showOutlines: false,
 };
 
 const STORAGE_KEY = 'flowerOfLifeParams';
@@ -117,11 +119,13 @@ const FlowerOfLife = () => {
     const resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
     const timeLocation = gl.getUniformLocation(program, 'u_time');
     const scaleLocation = gl.getUniformLocation(program, 'u_scale');
+    const rotationLocation = gl.getUniformLocation(program, 'u_rotation');
     const twistLocation = gl.getUniformLocation(program, 'u_twist');
     const radiusLocation = gl.getUniformLocation(program, 'u_radius');
     const chromaticAberrationLocation = gl.getUniformLocation(program, 'u_chromaticAberration');
     const thresholdLocation = gl.getUniformLocation(program, 'u_threshold');
     const invertLocation = gl.getUniformLocation(program, 'u_invert');
+    const showOutlinesLocation = gl.getUniformLocation(program, 'u_show_outlines');
     const distFromCenterLocation = gl.getUniformLocation(program, 'u_dist_from_center');
     const centerWeightLocation = gl.getUniformLocation(program, 'u_center_weight');
     const outerWeightModLocation = gl.getUniformLocation(program, 'u_outer_weight_mod');
@@ -131,14 +135,26 @@ const FlowerOfLife = () => {
       const pane = new Pane({ title: 'Controls' });
 
       pane.addBinding(params, 'scale', { min: 0.5, max: 5.0, step: 0.1 }).on('change', () => saveParams(params));
+      pane.addBinding(params, 'rotation', { min: 0.0, max: Math.PI * 2, step: 0.01 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'twist', { min: 0.0, max: 3.0, step: 0.1 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'radius', { min: 0.1, max: 1.0, step: 0.01 }).on('change', () => saveParams(params));
+      pane.addBinding(params, 'distFromCenter', { min: 0.5, max: 2.0, step: 0.01 }).on('change', () => saveParams(params));
+
+      pane.addButton({ title: 'Reset distFromCenter' }).on('click', () => {
+        params.distFromCenter = 1.0;
+        pane.refresh();
+        saveParams(params);
+      });
+
+      pane.addBinding(params, 'centerWeight', { min: -2.0, max: 2.0, step: 0.01 }).on('change', () => saveParams(params));
+      pane.addBinding(params, 'outerWeightMod', { min: 0.0, max: 1.0, step: 0.01 }).on('change', () => saveParams(params));
+
+      pane.addBlade({ view: 'separator' });
+
       pane.addBinding(params, 'chromaticAberration', { min: 0.0, max: 0.1, step: 0.001 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'threshold', { min: 0.001, max: 0.05, step: 0.001 }).on('change', () => saveParams(params));
       pane.addBinding(params, 'invert').on('change', () => saveParams(params));
-      pane.addBinding(params, 'distFromCenter', { min: 0.5, max: 2.0, step: 0.01 }).on('change', () => saveParams(params));
-      pane.addBinding(params, 'centerWeight', { min: -2.0, max: 2.0, step: 0.01 }).on('change', () => saveParams(params));
-      pane.addBinding(params, 'outerWeightMod', { min: 0.0, max: 1.0, step: 0.01 }).on('change', () => saveParams(params));
+      pane.addBinding(params, 'showOutlines').on('change', () => saveParams(params));
 
       pane.addButton({ title: 'Reset to Default' }).on('click', () => {
         Object.assign(params, DEFAULT_PARAMS);
@@ -169,11 +185,13 @@ const FlowerOfLife = () => {
       gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
       gl.uniform1f(timeLocation, time);
       gl.uniform1f(scaleLocation, params.scale);
+      gl.uniform1f(rotationLocation, params.rotation);
       gl.uniform1f(twistLocation, params.twist);
       gl.uniform1f(radiusLocation, params.radius);
       gl.uniform1f(chromaticAberrationLocation, params.chromaticAberration);
       gl.uniform1f(thresholdLocation, params.threshold);
       gl.uniform1f(invertLocation, params.invert ? 1.0 : 0.0);
+      gl.uniform1f(showOutlinesLocation, params.showOutlines ? 1.0 : 0.0);
       gl.uniform1f(distFromCenterLocation, params.distFromCenter);
       gl.uniform1f(centerWeightLocation, params.centerWeight);
       gl.uniform1f(outerWeightModLocation, params.outerWeightMod);
