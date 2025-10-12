@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pane } from 'tweakpane';
 import { vertexShader as vertexShaderSource, fragmentShader as fragmentShaderSource } from '@/shaders/flowerOfLife.glsl';
+import GitHubButton from 'react-github-btn';
 
 const DEFAULT_PARAMS = {
-  scale: 2.0,
+  scale: 1.0,
   rotation: Math.PI,
   twist: Math.PI,
   radius: 0.42,
   chromaticAberration: 0.013,
   threshold: 0.030,
-  invert: true,
+  invert: false,
   distFromCenter: 0.50,
   centerWeight: 1.00,
   outerWeightMod: 0.79,
@@ -230,6 +231,17 @@ const FlowerOfLife = () => {
         height={600}
         className="max-w-full max-h-full"
       />
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2">
+        <GitHubButton
+          href="https://github.com/lerp-io/seed-of-life"
+          data-color-scheme="no-preference: light; light: light; dark: dark;"
+          data-size="large"
+          data-show-count="true"
+          aria-label="Star lerp-io/seed-of-life on GitHub"
+        >
+          Star
+        </GitHubButton>
+      </div>
     </div>
   );
 };
