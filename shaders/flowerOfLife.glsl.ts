@@ -21,6 +21,8 @@ export const fragmentShader = glsl`
   uniform float u_dist_from_center;
   uniform float u_center_weight;
   uniform float u_outer_weight_mod;
+  uniform float u_ring_count;
+  uniform float u_num_rings;
   uniform float u_show_outlines;
 
   float circleDensity(vec2 uv, vec2 position, float radius, float weight) {
@@ -51,15 +53,42 @@ export const fragmentShader = glsl`
 
     const float PI = 3.14159265359;
 
-    // Center circle - smaller
+    // Center circle
     densityField += circleDensity(uv, vec2(0.0, 0.0) + vec2(offset, 0.0), u_radius, u_center_weight);
 
-    // 6 circles around center with modulated weights
-    for (int i = 0; i < 6; i++) {
-      float angle = float(i) * (2.0 * PI / 6.0);
-      vec2 pos = vec2(cos(angle), sin(angle)) * u_radius * u_dist_from_center + vec2(offset, 0.0);
-      float circleWeight = getOuterCircleWeight(i);
-      densityField += circleDensity(uv, pos, u_radius, circleWeight);
+    // Flower of Life tiling pattern
+    // Ring 1: 6 circles around center
+    int totalRings = int(u_num_rings);
+
+    if (totalRings >= 1) {
+      for (int i = 0; i < 6; i++) {
+        float angle = float(i) * (2.0 * PI / 6.0);
+        vec2 pos = vec2(cos(angle), sin(angle)) * u_radius * u_dist_from_center + vec2(offset, 0.0);
+        float circleWeight = getOuterCircleWeight(i);
+        densityField += circleDensity(uv, pos, u_radius, circleWeight);
+      }
+    }
+
+    // Ring 2: 12 circles (6 between first ring + 6 outer)
+    if (totalRings >= 2) {
+      for (int i = 0; i < 12; i++) {
+        float angle = float(i) * (2.0 * PI / 12.0);
+        float dist = (mod(float(i), 2.0) == 0.0) ? u_radius * u_dist_from_center * 2.0 : u_radius * u_dist_from_center * sqrt(3.0);
+        vec2 pos = vec2(cos(angle), sin(angle)) * dist + vec2(offset, 0.0);
+        float circleWeight = getOuterCircleWeight(i);
+        densityField += circleDensity(uv, pos, u_radius, circleWeight);
+      }
+    }
+
+    // Ring 3: 18 circles
+    if (totalRings >= 3) {
+      for (int i = 0; i < 18; i++) {
+        float angle = float(i) * (2.0 * PI / 18.0);
+        float dist = u_radius * u_dist_from_center * 3.0;
+        vec2 pos = vec2(cos(angle), sin(angle)) * dist + vec2(offset, 0.0);
+        float circleWeight = getOuterCircleWeight(i);
+        densityField += circleDensity(uv, pos, u_radius, circleWeight);
+      }
     }
 
     return densityField;
@@ -106,11 +135,36 @@ export const fragmentShader = glsl`
       // Center circle outline
       outline = max(outline, circleOutline(uv, vec2(0.0, 0.0), u_radius));
 
-      // 6 outer circles outlines
-      for (int i = 0; i < 6; i++) {
-        float angle = float(i) * (2.0 * PI / 6.0);
-        vec2 pos = vec2(cos(angle), sin(angle)) * u_radius * u_dist_from_center;
-        outline = max(outline, circleOutline(uv, pos, u_radius));
+      // Flower of Life tiling pattern outlines
+      int totalRings = int(u_num_rings);
+
+      // Ring 1: 6 circles
+      if (totalRings >= 1) {
+        for (int i = 0; i < 6; i++) {
+          float angle = float(i) * (2.0 * PI / 6.0);
+          vec2 pos = vec2(cos(angle), sin(angle)) * u_radius * u_dist_from_center;
+          outline = max(outline, circleOutline(uv, pos, u_radius));
+        }
+      }
+
+      // Ring 2: 12 circles
+      if (totalRings >= 2) {
+        for (int i = 0; i < 12; i++) {
+          float angle = float(i) * (2.0 * PI / 12.0);
+          float dist = (mod(float(i), 2.0) == 0.0) ? u_radius * u_dist_from_center * 2.0 : u_radius * u_dist_from_center * sqrt(3.0);
+          vec2 pos = vec2(cos(angle), sin(angle)) * dist;
+          outline = max(outline, circleOutline(uv, pos, u_radius));
+        }
+      }
+
+      // Ring 3: 18 circles
+      if (totalRings >= 3) {
+        for (int i = 0; i < 18; i++) {
+          float angle = float(i) * (2.0 * PI / 18.0);
+          float dist = u_radius * u_dist_from_center * 3.0;
+          vec2 pos = vec2(cos(angle), sin(angle)) * dist;
+          outline = max(outline, circleOutline(uv, pos, u_radius));
+        }
       }
 
       // Mix red outlines with the color
